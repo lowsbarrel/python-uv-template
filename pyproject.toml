@@ -1,0 +1,158 @@
+[project]
+name = "python-uv-template"
+version = "0.0.0"
+description = "A tidy base for Python projects on uv"
+readme = "README.md"
+requires-python = ">=3.15.2"
+license = "MIT"
+dependencies = [
+    "httpx2>=2.14",
+    "opentelemetry-exporter-otlp-proto-http>=1.40",
+    "opentelemetry-sdk>=1.40",
+    "pydantic>=2.13",
+    "pydantic-settings>=2.14",
+]
+
+[project.scripts]
+app = "app.cli:main"
+
+[dependency-groups]
+dev = [
+    "import-linter>=2.17",
+    "pylint>=4.0",
+    "pyrefly>=1.5",
+    "pytest>=9.0",
+    "pytest-asyncio>=1.4",
+    "pytest-cov>=7.1",
+    "ruff>=0.17",
+    "vulture>=2.16",
+    "zizmor>=1.30",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["app", "shared"]
+
+[tool.uv]
+exclude-newer = "7 days"
+no-build = true
+
+[tool.pytest.ini_options]
+minversion = "9.0"
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+strict = true
+filterwarnings = ["error"]
+usefixtures = ["exporter", "root_logger"]
+addopts = [
+    "-q",
+    "--import-mode=importlib",
+    "--cov",
+    "--cov-report=term-missing:skip-covered",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["app", "shared"]
+
+[tool.coverage.report]
+fail_under = 100
+show_missing = true
+skip_covered = true
+
+[tool.ruff]
+line-length = 100
+preview = true
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = ["D", "missing-trailing-comma", "CPY"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/**" = [
+    "implicit-namespace-package",
+    "suspicious-subprocess-import",
+    "subprocess-without-shell-equals-true",
+    "start-process-with-partial-path",
+    "print",
+]
+"shared/http.py" = ["banned-api"]
+"tests/**" = [
+    "magic-value-comparison",
+    "assert",
+    "suspicious-subprocess-import",
+    "subprocess-without-shell-equals-true",
+    "start-process-with-partial-path",
+    "banned-api",
+]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"httpx2.AsyncClient".msg = "Use shared.http.Client: it traces the request"
+"httpx2.Client".msg = "Use shared.http.Client: it traces the request"
+"os.environ".msg = "Declare the variable in settings.py and pass the value on"
+"os.getenv".msg = "Declare the variable in settings.py and pass the value on"
+
+[tool.ruff.lint.flake8-type-checking]
+exempt-modules = ["typing", "app", "shared"]
+runtime-evaluated-base-classes = ["pydantic.BaseModel", "pydantic_settings.BaseSettings"]
+runtime-evaluated-decorators = ["dataclasses.dataclass"]
+
+[tool.pyrefly]
+preset = "all"
+min-severity = "warn"
+strict-callable-subtyping = true
+treat-all-caps-as-final = true
+infer-with-first-use = false
+project-includes = ["app", "shared", "scripts", "tests"]
+search-path = [".", "scripts"]
+
+[tool.pyrefly.errors]
+partially-unknown-type = "ignore"
+
+[tool.vulture]
+paths = ["app", "shared", "scripts", "tests"]
+ignore_names = ["model_config", "pytestmark", "INVALID", "NOT_FOUND", "CONFLICT"]
+ignore_decorators = ["@pytest.fixture"]
+
+[tool.pylint.main]
+disable = ["all"]
+enable = ["duplicate-code"]
+
+[tool.pylint.reports]
+score = false
+
+[tool.pylint.similarities]
+min-similarity-lines = 6
+ignore-imports = true
+ignore-signatures = true
+
+[tool.importlinter]
+root_packages = ["app", "shared"]
+
+[[tool.importlinter.contracts]]
+name = "Layers point inward"
+type = "layers"
+containers = ["app"]
+exhaustive = true
+layers = [
+    "cli",
+    "bootstrap",
+    "adapters : settings",
+    "application",
+    "ports",
+    "domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "Shared never imports an app"
+type = "forbidden"
+source_modules = ["shared"]
+forbidden_modules = ["app"]

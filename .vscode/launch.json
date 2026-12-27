@@ -1,0 +1,21 @@
+{
+	"version": "0.2.0",
+	"configurations": [
+		{
+			"name": "app: health",
+			"type": "debugpy",
+			"request": "launch",
+			"program": "${workspaceFolder}/.venv/bin/app",
+			"args": ["health"],
+			"console": "integratedTerminal"
+		},
+		{
+			"name": "pytest: current file",
+			"type": "debugpy",
+			"request": "launch",
+			"module": "pytest",
+			"args": ["${file}", "-vv", "--no-cov"],
+			"console": "integratedTerminal"
+		}
+	]
+}

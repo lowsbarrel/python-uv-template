@@ -1,0 +1,9 @@
+*
+!app
+!shared
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+**/__pycache__
+**/.env*
